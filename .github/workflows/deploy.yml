@@ -1,0 +1,50 @@
+# 旅行攻略助手 - GitHub Actions 自动部署
+# 每次推送到 master 分支时自动构建并部署到 GitHub Pages
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - master
+  # 也支持手动触发
+  workflow_dispatch:
+
+# 设置 GITHUB_TOKEN 的权限
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 构建静态文件
+        run: npm run build
+
+      - name: 添加 .nojekyll
+        run: touch out/.nojekyll
+
+      - name: 创建 CNAME（如有自定义域名）
+        # 如果使用自定义域名，取消下面注释并替换域名
+        # run: echo "your-domain.com" > out/CNAME
+        run: echo ""
+
+      - name: 部署到 GitHub Pages
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: out          # 静态文件目录
+          branch: gh-pages     # 目标分支
+          clean: true          # 清理旧文件
+          single-commit: true  # 不保留历史
