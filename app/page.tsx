@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ChatInput from "@/components/ChatInput";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import type { TravelGuide } from "@/types/guide";
+import { generateGuide } from "@/lib/client-api";
 
 export default function Home() {
   const router = useRouter();
@@ -18,23 +18,10 @@ export default function Home() {
     setStep("loading");
 
     try {
-      const res = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || "生成失败");
-      }
-
-      const guide = data as TravelGuide;
-      // 存入 sessionStorage 避免 URL 过长
-      sessionStorage.setItem(`guide_${guide.id}`, JSON.stringify(guide));
-      // 跳转到攻略展示页
-      router.push(`/guide/${guide.id}`);
+      // 客户端直接生成（适用于 GitHub Pages 等静态托管）
+      const guide = await generateGuide(prompt);
+      // sessionStorage 已在 generateGuide 中写入
+      router.push("/guide");
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "生成攻略失败，请重试";

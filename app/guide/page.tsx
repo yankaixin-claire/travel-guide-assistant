@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TravelGuide } from "@/types/guide";
 import GuideHero from "@/components/GuideHero";
@@ -8,46 +8,42 @@ import DayTimeline from "@/components/DayTimeline";
 import MapOverview from "@/components/MapOverview";
 import LoadingSpinner from "@/components/LoadingSpinner";
 
-export default function GuidePage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
+export default function GuidePage() {
   const router = useRouter();
   const [guide, setGuide] = useState<TravelGuide | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // 1. 优先从 sessionStorage 读取（刚生成完跳转过来）
-    const cached = sessionStorage.getItem(`guide_${id}`);
+    // 从 sessionStorage 读取最新生成的攻略
+    if (typeof window === "undefined") return;
+
+    // 获取所有 guide_ 开头的键，取最新的
+    const keys = Object.keys(sessionStorage).filter((k) =>
+      k.startsWith("guide_")
+    );
+    if (keys.length === 0) {
+      router.push("/");
+      return;
+    }
+
+    // 取最后存入的攻略
+    const lastKey = keys[keys.length - 1];
+    const cached = sessionStorage.getItem(lastKey);
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
         setGuide(parsed);
+        // 清除缓存
+        sessionStorage.removeItem(lastKey);
         setLoading(false);
-        // 读取后清除
-        sessionStorage.removeItem(`guide_${id}`);
         return;
       } catch {
-        // 解析失败，清除并尝试 API
-        sessionStorage.removeItem(`guide_${id}`);
+        // ignore
       }
     }
 
-    // 2. 从 API 获取（分享链接或刷新页面场景）
-    fetch(`/api/generate?id=${id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.error) {
-          router.push("/");
-        } else {
-          setGuide(data);
-        }
-      })
-      .catch(() => router.push("/"))
-      .finally(() => setLoading(false));
-  }, [id, router]);
+    router.push("/");
+  }, [router]);
 
   if (loading) {
     return (
